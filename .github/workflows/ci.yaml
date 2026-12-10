@@ -17,9 +17,26 @@ jobs:
           PYTHONPATH: xboxwake/src
       - run: docker build --target test -t xboxwake:test xboxwake
       - run: docker run --rm --network none xboxwake:test
-      - run: docker build --target production -t xboxwake:0.2.1 xboxwake
+      - run: docker build --target production -t xboxwake:0.3.0 xboxwake
   arm64-build:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
-      - run: docker build --target production -t xboxwake:0.2.1 xboxwake
+      - run: docker build --target production -t xboxwake:0.3.0 xboxwake
+
+  interface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install playwright==1.62.0
+      - run: playwright install --with-deps chromium
+      - run: nohup python tools/preview.py > preview.local.log 2>&1 &
+      - run: python tools/ui_test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interface-preview
+          path: docs/ui/*.png

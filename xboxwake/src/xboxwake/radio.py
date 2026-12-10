@@ -170,19 +170,29 @@ class Capture:
                 raise RuntimeError("Capture interface has no selectable descriptor")
             if self.lib.pcap_datalink(self.handle) != 127:
                 raise RuntimeError("Capture interface must provide radiotap headers")
-            # The address list is validated before reaching the BPF compiler.
-            expression = "type mgt subtype probe-req and (" + " or ".join("wlan addr2 " + a for a in addresses) + ")"
-            program = Program()
-            if self.lib.pcap_compile(self.handle, C.byref(program), expression.encode(), 1, 0xffffffff) != 0:
-                raise RuntimeError("Cannot compile capture filter")
-            try:
-                if self.lib.pcap_setfilter(self.handle, C.byref(program)) != 0:
-                    raise RuntimeError("Cannot install capture filter")
-            finally:
-                self.lib.pcap_freecode(C.byref(program))
+            self.set_addresses(addresses)
         except BaseException:
             self.close()
             raise
+
+    def set_addresses(self, addresses):
+        # None is opt-in discovery; normal idle/active capture stays tightly filtered.
+        if addresses is None:
+            expression = "type mgt subtype probe-req"
+        elif not addresses:
+            expression = "0 = 1"
+        else:
+            from .config import mac
+            checked = sorted(mac(address) for address in addresses)
+            expression = "type mgt subtype probe-req and (" + " or ".join("wlan addr2 " + a for a in checked) + ")"
+        program = Program()
+        if self.lib.pcap_compile(self.handle, C.byref(program), expression.encode(), 1, 0xffffffff) != 0:
+            raise RuntimeError("Cannot compile capture filter")
+        try:
+            if self.lib.pcap_setfilter(self.handle, C.byref(program)) != 0:
+                raise RuntimeError("Cannot install capture filter")
+        finally:
+            self.lib.pcap_freecode(C.byref(program))
 
     def read(self):
         header, data = C.POINTER(Header)(), C.POINTER(C.c_ubyte)()

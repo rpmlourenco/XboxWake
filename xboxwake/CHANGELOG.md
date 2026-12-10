@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-12-10
+
+- Add a responsive dark web interface through authenticated Home Assistant ingress, with no framework or external assets.
+- Guided automatic controller discovery on the configured channel, with off/on confirmation before saving; no pairing changes.
+- Manage computers, controller names/associations, enable/disable and removal without YAML or add-on restarts.
+- Save only the add-on's own Supervisor options; no Core API permissions, MQTT, entities or external automations.
+- Bound discovery time/candidates and recent activity; keep one capture worker and one small interface thread. Configuration network writes do not block capture.
+- Preserve the immediate WOL policy and one-second duplicate limit from 0.2.1.
+- Add offline discovery/management/ingress security tests and desktop/mobile browser smoke tests.
+
 ## 0.2.1 — 2026-12-10
 
 - Replace the sliding 12-second silence gate with a minimum WOL send interval (default 1 second). Continuous discovery requests can now send again.

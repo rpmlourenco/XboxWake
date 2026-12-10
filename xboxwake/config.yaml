@@ -1,5 +1,5 @@
 name: XboxWake
-version: "0.2.1"
+version: "0.3.0"
 slug: xboxwake
 description: "Wake your gaming PC when you turn on an Xbox Wireless controller."
 url: https://github.com/rpmlourenco/XboxWake
@@ -10,6 +10,11 @@ init: false
 timeout: 60
 host_network: true
 privileged: [NET_ADMIN, NET_RAW]
+ingress: true
+ingress_port: 0
+panel_icon: mdi:microsoft-xbox-controller
+panel_title: XboxWake
+panel_admin: true
 stage: experimental
 options:
   enabled: true

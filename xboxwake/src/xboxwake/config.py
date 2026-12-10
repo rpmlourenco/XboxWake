@@ -58,7 +58,7 @@ class Config:
             if type(port) is not int or not 1 <= port <= 65535:
                 raise ValueError("Invalid Wake-on-LAN port")
             name = item["name"]
-            if not isinstance(name, str) or not 1 <= len(name) <= 80:
+            if not isinstance(name, str) or not 1 <= len(name) <= 80 or not name.isprintable():
                 raise ValueError("Computer name must have 1–80 characters")
             computers[ident] = Computer(ident, name, mac(item["mac"]), broadcast, port)
         controllers, seen = [], set()
@@ -69,7 +69,7 @@ class Config:
             seen.add(address)
             if not isinstance(item["enabled"], bool):
                 raise ValueError("Controller enabled must be true or false")
-            if not isinstance(item["name"], str) or not 1 <= len(item["name"]) <= 80:
+            if not isinstance(item["name"], str) or not 1 <= len(item["name"]) <= 80 or not item["name"].isprintable():
                 raise ValueError("Controller name must have 1–80 characters")
             controllers.append(Controller(item["name"], address, item["computer"], item["enabled"]))
         level = data.get("log_level", "info")

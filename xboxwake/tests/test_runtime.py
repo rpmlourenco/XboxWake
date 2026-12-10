@@ -19,9 +19,14 @@ class StandaloneRuntimeTests(unittest.TestCase):
                                        stderr=subprocess.STDOUT, text=True, encoding="utf-8", env=env)
             try:
                 first = process.stdout.readline()
-                second = process.stdout.readline()
+                lines = [first]
+                for _ in range(4):
+                    line = process.stdout.readline()
+                    lines.append(line)
+                    if "Paused:" in line or not line:
+                        break
                 self.assertIn("autonomous mode, no MQTT", first)
-                self.assertIn("Paused:", second)
+                self.assertTrue(any("Paused:" in line for line in lines))
                 prefix = first.split(" ", 1)[0]
                 parsed = datetime.strptime(prefix, "%Y-%m-%dT%H:%M:%S%z")
                 self.assertIsNotNone(parsed.utcoffset())
@@ -29,7 +34,7 @@ class StandaloneRuntimeTests(unittest.TestCase):
                 output, _ = process.communicate(timeout=5)
                 self.assertEqual(process.returncode, 0)
                 self.assertIn("Stopped; no receiver recovery pending", output)
-                for line in (first + second + output).splitlines():
+                for line in ("".join(lines) + output).splitlines():
                     self.assertRegex(line, r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{4} ")
             finally:
                 if process.poll() is None:
