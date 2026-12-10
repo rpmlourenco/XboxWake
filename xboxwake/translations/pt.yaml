@@ -1,0 +1,56 @@
+configuration:
+  enabled:
+    name: Ativar XboxWake
+    description: 'Desativa para suspender os disparos e remover as entidades MQTT.
+      Para anular Preparar desinstalação: guardar desativado, iniciar uma vez, depois
+      ativar e reiniciar.'
+  receiver_mac:
+    name: Recetor USB Xbox
+    description: Deixa auto se tens um único recetor dedicado. Se existirem vários,
+      indica o MAC do recetor ligado ao Home Assistant.
+  channel:
+    name: Canal do comando
+    description: Usa o canal confirmado na configuração inicial. Escuta um canal fixo;
+      a prova do GamerSFF validou o canal 165 a 20 MHz.
+  silence_seconds:
+    name: Separar tentativas após
+    description: Segundos sem pacotes do comando para reconhecer uma nova tentativa
+      de ligação.
+  cooldown_seconds:
+    name: Intervalo mínimo entre ativações
+    description: Evita novos pacotes durante o arranque do Windows. Também protege
+      PCs associados a vários comandos.
+  controllers:
+    name: Os teus comandos
+    description: Adiciona uma linha por comando. Usa o MAC Xbox Wireless, não o endereço
+      Bluetooth.
+    fields:
+      name:
+        name: Nome
+      mac:
+        name: MAC Xbox Wireless
+      computer:
+        name: ID do computador
+      enabled:
+        name: Ativo
+  computers:
+    name: Os teus computadores
+    description: Indica o MAC Ethernet usado no Wake-on-LAN. Todos os botões selecionados
+      têm de estar indisponíveis para ligar o PC.
+    fields:
+      id:
+        name: 'Identificador (ex.: gamersff)'
+      name:
+        name: Nome
+      mac:
+        name: MAC Ethernet (Wake-on-LAN)
+      availability_entities:
+        name: Botões de disponibilidade
+      broadcast:
+        name: Endereço broadcast
+      port:
+        name: Porta UDP
+  log_level:
+    name: Detalhe do registo
+    description: Info guarda uma linha por tentativa. Nunca regista pacotes completos,
+      credenciais ou respostas do Home Assistant.

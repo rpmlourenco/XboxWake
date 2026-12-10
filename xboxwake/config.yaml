@@ -1,0 +1,44 @@
+name: XboxWake
+version: "0.1.0"
+slug: xboxwake
+description: "Wake your gaming PC when you turn on an Xbox Wireless controller."
+url: https://github.com/rpmlourenco/XboxWake
+arch: [aarch64, amd64]
+startup: application
+boot: auto
+init: false
+timeout: 60
+host_network: true
+privileged: [NET_ADMIN, NET_RAW]
+homeassistant_api: true
+services: [mqtt:need]
+stage: experimental
+options:
+  enabled: true
+  receiver_mac: auto
+  channel: 165
+  silence_seconds: 12
+  cooldown_seconds: 90
+  controllers: []
+  computers: []
+  log_level: info
+schema:
+  enabled: bool
+  receiver_mac: str
+  channel: int(1,196)
+  silence_seconds: int(8,120)
+  cooldown_seconds: int(30,600)
+  controllers:
+    - name: str(1,80)
+      mac: str
+      computer: match(^[a-z0-9_]{1,32}$)
+      enabled: bool
+  computers:
+    - id: match(^[a-z0-9_]{1,32}$)
+      name: str(1,80)
+      mac: str
+      availability_entities:
+        - str
+      broadcast: str
+      port: port
+  log_level: list(info|warning|error)

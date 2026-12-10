@@ -1,0 +1,25 @@
+{
+  "enabled": true,
+  "receiver_mac": "auto",
+  "channel": 165,
+  "silence_seconds": 12,
+  "cooldown_seconds": 90,
+  "controllers": [
+    {"name": "Comando Xbox", "mac": "7e:ed:8a:a3:12:03", "computer": "gamersff", "enabled": true}
+  ],
+  "computers": [
+    {
+      "id": "gamersff",
+      "name": "GamerSFF",
+      "mac": "10:7c:61:1f:c5:97",
+      "availability_entities": [
+        "button.gamersff_satellite_shutdown",
+        "button.gamersff_satellite_sleep",
+        "button.gamersff_satellite_hibernate"
+      ],
+      "broadcast": "255.255.255.255",
+      "port": 9
+    }
+  ],
+  "log_level": "info"
+}

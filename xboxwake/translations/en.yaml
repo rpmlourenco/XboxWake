@@ -1,0 +1,54 @@
+configuration:
+  enabled:
+    name: Enable XboxWake
+    description: Turn off to pause wake actions and remove MQTT entities. Start once
+      disabled, then enable and restart to undo Prepare uninstall.
+  receiver_mac:
+    name: Xbox USB receiver
+    description: Leave auto for one dedicated receiver. With multiple receivers, enter
+      the MAC of the receiver attached to Home Assistant.
+  channel:
+    name: Wireless channel
+    description: Start with the channel confirmed during setup. Only one fixed channel
+      is monitored; GamerSFF was validated on 165 at 20 MHz.
+  silence_seconds:
+    name: Separate connection attempts after
+    description: Seconds without a matching packet before a new attempt can be recognized.
+  cooldown_seconds:
+    name: Minimum time between wake attempts
+    description: Prevents repeated wake packets while Windows is starting. Shared
+      by controllers targeting the same PC.
+  controllers:
+    name: Your controllers
+    description: Add one row per controller. The MAC is the Xbox Wireless radio address,
+      not a Bluetooth address.
+    fields:
+      name:
+        name: Name
+      mac:
+        name: MAC Xbox Wireless
+      computer:
+        name: Computer ID
+      enabled:
+        name: Enabled
+  computers:
+    name: Your gaming PCs
+    description: Add a PC and its Ethernet Wake-on-LAN MAC. All selected availability
+      buttons must be unavailable before waking.
+    fields:
+      id:
+        name: Identifier (e.g. gaming_pc)
+      name:
+        name: Name
+      mac:
+        name: MAC Ethernet (Wake-on-LAN)
+      availability_entities:
+        name: Availability buttons
+      broadcast:
+        name: Broadcast address
+      port:
+        name: UDP port
+  log_level:
+    name: Log detail
+    description: Info records one line per connection attempt. Raw packets, credentials
+      and HA responses are never logged.

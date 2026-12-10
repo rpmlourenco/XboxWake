@@ -1,0 +1,28 @@
+name: Validate XboxWake
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install paho-mqtt==2.1.0 PyYAML==6.0.2
+      - run: python tools/validate.py
+      - run: python -m unittest discover -s xboxwake/tests -v
+        env:
+          PYTHONPATH: xboxwake/src
+      - run: docker build --target test -t xboxwake:test xboxwake
+      - run: docker run --rm --network none xboxwake:test
+      - run: docker compose -f tools/broker-tests.compose.yaml up --build --abort-on-container-exit --exit-code-from tests
+      - if: always()
+        run: docker compose -f tools/broker-tests.compose.yaml down --volumes
+      - run: docker build --target production -t xboxwake:0.1.0 xboxwake
+  arm64-build:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target production -t xboxwake:0.1.0 xboxwake
