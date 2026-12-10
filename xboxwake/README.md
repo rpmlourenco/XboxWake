@@ -1,11 +1,11 @@
 # XboxWake
 
-Turn on an Xbox Wireless controller to wake your gaming PC. A dedicated USB receiver listens passively, preserving your existing pairing.
+Turn on an Xbox Wireless controller to wake your gaming PC. A dedicated USB receiver listens passively and preserves the existing pairing.
 
-- **Wake only when needed:** available PC buttons block Wake-on-LAN.
-- **Lightweight:** kernel packet filter, fixed channel, no web server or continuous PC polling.
-- **Simple setup:** native Configuration tab with Portuguese and English labels.
-- **Self-contained:** no external Home Assistant automation or configuration files.
-- **MQTT Discovery:** receiver status, connection attempts, last result and Prepare uninstall action.
+- Every new connection attempt sends Wake-on-LAN, including when the PC is already on.
+- No MQTT, HA API connection, external automation or web server.
+- Lightweight kernel-filtered capture on a fixed channel.
+- Native configuration in Portuguese and English.
+- Logs with date, time and timezone in the add-on Log tab.
 
-Experimental first version. Requires a dedicated, compatible Xbox USB receiver and MQTT. Read Documentation before installing or uninstalling.
+Experimental. Requires a dedicated compatible receiver. Read Documentation for setup, upgrading from 0.1.0 and removal.

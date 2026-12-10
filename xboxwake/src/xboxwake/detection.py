@@ -16,19 +16,11 @@ def probe_source(packet):
 
 
 class Attempts:
-    def __init__(self, silence, cooldown):
+    def __init__(self, silence):
         self.silence = silence
-        self.cooldown = cooldown
         self.last_seen = {}
-        self.last_attempt = {}
 
     def accept(self, address, now):
         previous = self.last_seen.get(address)
         self.last_seen[address] = now
-        if previous is not None and now - previous < self.silence:
-            return False
-        last = self.last_attempt.get(address)
-        if last is not None and now - last < self.cooldown:
-            return False
-        self.last_attempt[address] = now
-        return True
+        return previous is None or now - previous >= self.silence

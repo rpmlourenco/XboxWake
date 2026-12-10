@@ -5,7 +5,6 @@ import re
 
 MAC = re.compile(r"(?:[0-9a-f]{2}:){5}[0-9a-f]{2}")
 ID = re.compile(r"[a-z0-9_]{1,32}")
-ENTITY = re.compile(r"button\.[a-z0-9_]+")
 
 def mac(value):
     value = str(value).lower()
@@ -18,7 +17,6 @@ class Computer:
     id: str
     name: str
     mac: str
-    entities: tuple[str, ...]
     broadcast: str
     port: int
 
@@ -34,7 +32,6 @@ class Config:
     receiver_mac: str
     channel: int
     silence: int
-    cooldown: int
     controllers: tuple[Controller, ...]
     computers: dict[str, Computer]
     log_level: str
@@ -46,8 +43,7 @@ class Config:
             receiver = mac(receiver)
         channel = data.get("channel", 165)
         silence = data.get("silence_seconds", 12)
-        cooldown = data.get("cooldown_seconds", 90)
-        for value, low, high in ((channel, 1, 196), (silence, 8, 120), (cooldown, 30, 600)):
+        for value, low, high in ((channel, 1, 196), (silence, 8, 120)):
             if type(value) is not int or not low <= value <= high:
                 raise ValueError("Channel or timing outside supported limits")
         if len(data.get("controllers", [])) > 64 or len(data.get("computers", [])) > 32:
@@ -57,9 +53,6 @@ class Config:
             ident = item["id"]
             if not ID.fullmatch(ident) or ident in computers:
                 raise ValueError("Computer IDs must be unique lowercase identifiers")
-            entities = tuple(item["availability_entities"])
-            if not entities or any(not ENTITY.fullmatch(e) for e in entities):
-                raise ValueError("Each computer needs at least one button availability entity")
             broadcast = str(ipaddress.IPv4Address(item.get("broadcast", "255.255.255.255")))
             port = item.get("port", 9)
             if type(port) is not int or not 1 <= port <= 65535:
@@ -67,7 +60,7 @@ class Config:
             name = item["name"]
             if not isinstance(name, str) or not 1 <= len(name) <= 80:
                 raise ValueError("Computer name must have 1–80 characters")
-            computers[ident] = Computer(ident, name, mac(item["mac"]), entities, broadcast, port)
+            computers[ident] = Computer(ident, name, mac(item["mac"]), broadcast, port)
         controllers, seen = [], set()
         for item in data.get("controllers", []):
             address = mac(item["mac"])
@@ -82,4 +75,4 @@ class Config:
         level = data.get("log_level", "info")
         if level not in ("info", "warning", "error"):
             raise ValueError("Invalid log level")
-        return cls(receiver, channel, silence, cooldown, tuple(controllers), computers, level)
+        return cls(receiver, channel, silence, tuple(controllers), computers, level)

@@ -1,7 +1,6 @@
 FROM python:3.13-alpine3.22 AS runtime
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=/app
-RUN apk add --no-cache iw iproute2 libpcap tini \
-    && pip install --no-cache-dir paho-mqtt==2.1.0
+RUN apk add --no-cache iw iproute2-minimal libpcap tini tzdata
 WORKDIR /app
 COPY src/ /app/
 ENTRYPOINT ["/sbin/tini", "--", "python", "-m", "xboxwake"]

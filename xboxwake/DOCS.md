@@ -1,83 +1,72 @@
 # XboxWake · configuração e remoção
 
-## Antes de instalar
+## Requisitos
 
-Esta versão ainda não foi instalada no HAOS. Testes locais não substituem a aceitação no rádio real. Requer:
+- Home Assistant OS aarch64 ou amd64.
+- Recetor USB Xbox dedicado `045e:02fe`, driver nativo `mt76x2u`. O recetor do PC permanece no PC.
+- Wake-on-LAN funcional no PC, com alimentação standby e rede Ethernet adequadas.
+- MAC Xbox Wireless do comando e canal confirmados. O endereço Bluetooth não serve.
 
-- Home Assistant OS aarch64 ou amd64 e um broker MQTT disponibilizado pelo Supervisor.
-- Um recetor USB Xbox **dedicado** `045e:02fe`, com driver nativo `mt76x2u`. O recetor do PC permanece no PC.
-- Wake-on-LAN já funcional no PC, com alimentação standby e rede Ethernet adequadas.
-- Botões de shutdown/sleep/hibernate de um agente que fiquem `unavailable` quando o PC está desligado.
+Não necessita de MQTT, token HA, comandos de shutdown/sleep, scripts nem automações. O add-on pede apenas `host_network`, `NET_ADMIN` para a interface de monitorização e `NET_RAW` para captura. Não monta `/config`, não altera perfis de rede, não instala drivers nem usa Docker/D-Bus/serviços HA.
 
-Adicionar `https://github.com/rpmlourenco/XboxWake` aos repositórios de add-ons e instalar XboxWake quando o deploy for autorizado. Um repositório GitHub privado não é diretamente instalável pelo Supervisor sem acesso autenticado: nessa fase será necessário decidir entre publicar o repositório ou fornecer uma cópia local de forma autorizada. Nesta fase não foi feito deploy.
+## Configurar
 
-O add-on pede `host_network`, `NET_ADMIN` para a interface de monitorização e `NET_RAW` para captura. `homeassistant_api` é usado exclusivamente com GET para consultar configuração e estados; não existem chamadas a serviços. A permissão concedida pelo Supervisor é mais ampla do que essas leituras, mas o código não a usa para escrita. Não precisa de acesso bruto USB, Docker, módulos de kernel, D-Bus ou pastas do HA. Não desativar proteções automaticamente; qualquer incompatibilidade de permissões deverá ser investigada no teste real.
+1. Adiciona `https://github.com/rpmlourenco/XboxWake` à loja e instala XboxWake.
+2. Em **Os teus computadores**, adiciona ID (ex.: `gamersff`), nome, MAC Ethernet, broadcast e porta UDP (normalmente 9).
+3. Em **Os teus comandos**, adiciona nome, MAC Xbox Wireless, ID do computador e ativa o comando.
+4. Recetor `auto` seleciona um único recetor suportado; se existirem vários, indica o MAC do recetor dedicado ligado ao HA.
+5. Usa o canal confirmado. No GamerSFF foi validado **165, 20 MHz**. Não altera o domínio regulatório nem contorna canais proibidos.
+6. Guarda e reinicia apenas este add-on.
 
-## Configuração guiada
+O exemplo completo está em `examples/gamersff-options.json`. O MAC Ethernet GamerSFF foi lido do dispositivo Wake-on-LAN existente e o MAC do comando foi confirmado na prova de conceito.
 
-1. Abre **Configuração** do add-on.
-2. Em **Os teus computadores**, adiciona um ID estável (por exemplo `gamersff`), nome, MAC **Ethernet**, lista de botões de disponibilidade, broadcast e porta UDP (normalmente 9).
-3. Em **Os teus comandos**, adiciona nome, MAC **Xbox Wireless**, ID do computador e ativa o comando.
-4. Deixa o recetor em `auto` se existir apenas um recetor suportado. Se existirem vários, indica o MAC do recetor ligado ao HA, nunca o MAC do comando nem o MAC Ethernet do PC.
-5. Usa o canal validado. Para a prova do GamerSFF: **165, 20 MHz**. O add-on não altera o domínio regulatório nem tenta contornar canais proibidos pelo driver.
-6. Guarda e reinicia apenas o add-on para aplicar alterações.
+Sem comandos ativos ou com **Ativar XboxWake** desativado, fica em pausa, sem captura nem disparos. Para aplicar alterações, guarda e reinicia o add-on.
 
-O exemplo completo está em `examples/gamersff-options.json` no repositório. O MAC Ethernet `10:7c:61:1f:c5:97` foi obtido por leitura do dispositivo Wake-on-LAN existente. Os três botões são `button.gamersff_satellite_shutdown`, `button.gamersff_satellite_sleep` e `button.gamersff_satellite_hibernate`.
+## Regra de ativação
 
-Os valores iniciais do add-on não incluem dispositivos pessoais: é necessário adicionar os teus computadores e comandos. Sem comandos ativos, não há captura nem disparos.
+Cada nova tentativa reconhecida envia um Magic Packet, mesmo com o PC ligado. Não consulta disponibilidade dos botões do agente nem espera 90 segundos após o envio anterior.
 
-### Regra de disponibilidade
+A janela `silence_seconds` (12 s por defeito) agrupa retransmissões de uma mesma tentativa. Uma nova tentativa após silêncio é aceite dentro dos antigos 90 s. Vários comandos podem apontar para o mesmo PC. Todos são escutados no mesmo canal; canais diferentes exigem uma evolução futura ou outro recetor/instância.
 
-O estado dos botões **não é um booleano de energia**. Se qualquer botão existir com estado diferente de `unavailable`, o PC é considerado disponível e o disparo é bloqueado. `unknown` também bloqueia de forma conservadora. Apenas a indisponibilidade de **todos** os botões permite enviar o pacote. Entidade em falta, resposta inválida, falha HTTP ou HA fora de `RUNNING` bloqueiam o envio.
+Não descobre automaticamente novos MACs, não altera emparelhamentos nem faz shutdown.
 
-É uma indicação baseada na disponibilidade do agente. Se o agente parar com o PC ainda ligado, os seus botões poderão ficar indisponíveis; nesse caso pode ser enviado um Magic Packet redundante. Não existe forma de provar a energia física do PC apenas por estes botões. Não há shutdown automático.
+## Logs com data e hora
 
-### Vários comandos
+Abre o separador **Log** do add-on. Cada linha contém data, hora e offset UTC do fuso configurado no Home Assistant, incluindo horário de verão. A imagem inclui tzdata e usa `TZ` fornecido pelo Supervisor. Sem TZ, usa o fuso do contentor (UTC por defeito).
 
-Adiciona uma linha por MAC e associa ao ID do computador. Vários comandos podem apontar para o mesmo PC: o intervalo mínimo de ativação também é aplicado ao destino, evitando um pacote por comando durante o arranque. Todos os comandos são escutados no mesmo canal; comandos em canais diferentes exigem outro recetor/instância ou uma evolução futura.
+Exemplo de formato:
 
-A descoberta inicial de novos MACs não é automática: este add-on não captura tráfego de vizinhos nem adivinha a identidade de um comando. Usa um MAC confirmado durante um procedimento de diagnóstico autorizado.
+```text
+2026-12-10T21:40:15+0100 INFO Comando Xbox → gamersff: wake_sent
+```
 
-## Diagnóstico no Home Assistant
+`wake_sent` confirma o envio UDP local, não a receção pela placa de rede nem o arranque do Windows. `send_failed` indica falha de envio e `cancelled` um cancelamento durante paragem. Se faltarem deteções, verifica o estado do recetor e o canal. Retransmissões suprimidas não enchem os logs.
 
-MQTT Discovery cria um dispositivo XboxWake com:
+Os logs são encaminhados para stdout/stderr e geridos pelo Supervisor. Não são criados ficheiros de log no HA nem serviços de logging adicionais. Em nível warning/error, as linhas informativas de tentativas ficam ocultas; usa **Info** para analisar o funcionamento.
 
-- **Receiver:** conectividade do recetor/captura.
-- Um evento de tentativa e um resultado de diagnóstico por comando.
-- **Prepare uninstall:** bloqueia novos disparos e remove as configurações Discovery e mensagens retidas.
+## Migrar de 0.1.0 (MQTT)
 
-Os resultados incluem `wake_sent`, `pc_available`, `cooldown`, `ha_not_ready`, `status_unknown`, `check_or_send_failed` e `cancelled`. O evento significa uma tentativa de reconexão detetada; não prova o estado permanente do comando nem o sucesso do arranque do Windows.
+1. Mantém HA e broker online e para a versão antiga normalmente.
+2. Confirma `MQTT cleanup confirmed. Discovery and retained telemetry removed.` e a remoção do dispositivo/entidades MQTT XboxWake. A entidade de atualização do Supervisor permanece enquanto o add-on estiver instalado.
+3. Atualiza para 0.2.0. Remove `cooldown_seconds` e `availability_entities` das opções guardadas; o exemplo e formulário novos já não têm estes campos. O runtime ignora esses campos antigos durante a transição.
+4. Inicia o add-on e confirma a versão e `autonomous mode, no MQTT` no log.
 
-Apenas as configurações Discovery e o último diagnóstico são retidos. Os eventos de tentativa e os comandos de preparação não são retidos. Uma reconexão MQTT nunca repete um Wake-on-LAN: a decisão e o pacote UDP existem apenas no caminho de uma nova deteção rádio.
+Não remover o broker antes do passo de limpeza se outras integrações o utilizam. Este procedimento limpa apenas os tópicos XboxWake. Os pequenos ficheiros de identidade/manifesto deixados dentro do armazenamento privado da versão antiga não são usados pela nova versão e desaparecem ao desinstalar a aplicação. Não se elimina automaticamente o manifesto antes de confirmar a limpeza.
 
-## Desinstalar sem deixar configuração ativa
+## Desinstalar
 
-**Mantém o Home Assistant e o broker MQTT ligados durante estes passos.**
+1. Para o add-on no Supervisor.
+2. Confirma no log `Stopped; no receiver recovery pending`.
+3. Desinstala no Supervisor. O armazenamento privado é removido com a aplicação.
+4. Remove o repositório da loja se já não o quiseres listado.
 
-1. Carrega em **Prepare uninstall** no dispositivo XboxWake, ou desativa **Ativar XboxWake**, guarda e reinicia o add-on.
-2. Confirma no registo `MQTT cleanup confirmed. Discovery and retained telemetry removed.`. Confirma também que o dispositivo e entidades XboxWake desapareceram do Home Assistant. Se não desaparecerem, não avances para a remoção: resolve a ligação MQTT/HA e repete.
-3. Para o add-on. A paragem normal volta a executar a limpeza e restaura o estado original do recetor.
-4. Desinstala no Supervisor. O armazenamento privado `/data` é eliminado pelo Supervisor. Retira também este repositório da loja se já não o quiseres listado.
+A interface temporária `xboxwake0` é eliminada e o estado de link anterior do recetor dedicado é restaurado. Não existem entidades MQTT, ficheiros em `/config`, perfis de rede, drivers ou automações a remover nesta versão. A entidade de atualização do próprio add-on é gerida pelo Supervisor e deve desaparecer após desinstalar.
 
-Não há automação externa, ficheiro em `/config`, perfil de rede ou driver para remover. O recetor volta ao estado de link anterior e a interface virtual `xboxwake0` é eliminada. Para o modo de preparação, o marcador privado impede a reativação acidental após reinício.
+Após kill abrupto, volta a iniciar e para normalmente antes de desinstalar, para permitir a recuperação pelo diário privado. Se o recetor foi retirado, volta a ligá-lo primeiro. Logs históricos e backups anteriores ficam fora desta limpeza.
 
-**Limites:** não existe callback garantido após desinstalação forçada. Se o processo for morto abruptamente ou HA/MQTT estiverem desligados, podem persistir entidades/registos MQTT ou a interface temporária. Volta a iniciar a mesma instalação e para-a normalmente antes de desinstalar. O diário privado recupera a interface após interrupções. Se o armazenamento privado já tiver sido eliminado, a identidade/manifesto de limpeza perde-se; a remoção dos tópicos e entidades restantes passa a ser manual. A remoção normal não apaga histórico do Recorder, logs nem backups feitos anteriormente.
+## Aceitação física
 
-Para voltar a usar após **Prepare uninstall**: guarda `Ativar XboxWake=false`, inicia uma vez, depois guarda `true` e reinicia. Isto apaga o marcador de preparação de forma explícita.
-
-## Aceitação no hardware (pendente)
-
-- PC ligado: ligar o comando não envia Wake-on-LAN.
-- PC desligado: uma tentativa envia um único pacote; retransmissões não repetem.
-- Confirmar ligação automática do comando depois do boot. Se o comando desistir antes do Windows arrancar, pode ser necessário premir novamente.
-- Validar MAC/canal após troca de pilhas, reboot e reinserção dos recetores.
-- Validar remoção/reinserção USB, paragem normal e recuperação após kill do contentor de teste.
-- Medir CPU/RSS em repouso e com tráfego ambiente, no Raspberry Pi alvo.
-- Com HA e MQTT online, preparar remoção e confirmar ausência do dispositivo, entidades, mensagens retidas e interface temporária.
-
-## Referências
-
-- [Configuração de apps](https://contributors.home-assistant.io/apps/reference/configuration/)
-- [Opções e traduções](https://contributors.home-assistant.io/apps/guides/options/)
-- [MQTT Discovery](https://www.home-assistant.io/integrations/mqtt/#mqtt-discovery)
-- [MQTT Event](https://www.home-assistant.io/integrations/event.mqtt/)
+- Validar shutdown, sleep e nova tentativa com PC já ligado.
+- Confirmar ligação automática do comando depois do boot; se desistir antes do Windows arrancar, pode ser necessário premir novamente.
+- Verificar persistência de MAC/canal, hotplug e recuperação da interface.
+- Medir CPU/memória no Raspberry Pi e confirmar a desinstalação completa.

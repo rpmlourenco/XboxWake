@@ -1,8 +1,8 @@
 configuration:
   enabled:
     name: Enable XboxWake
-    description: Turn off to pause wake actions and remove MQTT entities. Start once
-      disabled, then enable and restart to undo Prepare uninstall.
+    description: Turn off to pause wake actions. Save and restart only this add-on
+      to apply.
   receiver_mac:
     name: Xbox USB receiver
     description: Leave auto for one dedicated receiver. With multiple receivers, enter
@@ -14,10 +14,6 @@ configuration:
   silence_seconds:
     name: Separate connection attempts after
     description: Seconds without a matching packet before a new attempt can be recognized.
-  cooldown_seconds:
-    name: Minimum time between wake attempts
-    description: Prevents repeated wake packets while Windows is starting. Shared
-      by controllers targeting the same PC.
   controllers:
     name: Your controllers
     description: Add one row per controller. The MAC is the Xbox Wireless radio address,
@@ -33,8 +29,8 @@ configuration:
         name: Enabled
   computers:
     name: Your gaming PCs
-    description: Add a PC and its Ethernet Wake-on-LAN MAC. All selected availability
-      buttons must be unavailable before waking.
+    description: Enter the Ethernet Wake-on-LAN MAC. Each new controller connection
+      attempt sends a packet, even when the PC is already on.
     fields:
       id:
         name: Identifier (e.g. gaming_pc)
@@ -42,13 +38,11 @@ configuration:
         name: Name
       mac:
         name: MAC Ethernet (Wake-on-LAN)
-      availability_entities:
-        name: Availability buttons
       broadcast:
         name: Broadcast address
       port:
         name: UDP port
   log_level:
     name: Log detail
-    description: Info records one line per connection attempt. Raw packets, credentials
-      and HA responses are never logged.
+    description: Info records each attempt with date, time and timezone. Read it in
+      the add-on Log tab.

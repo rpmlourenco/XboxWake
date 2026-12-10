@@ -11,7 +11,7 @@ from xboxwake import __version__
 config = yaml.safe_load((ROOT / "xboxwake/config.yaml").read_text(encoding="utf-8"))
 assert config["version"] == __version__
 assert set(config["privileged"]) == {"NET_ADMIN", "NET_RAW"}
-assert not any(config.get(key) for key in ("map", "docker_api", "kernel_modules", "full_access", "host_dbus", "hassio_api"))
+assert not any(config.get(key) for key in ("map", "docker_api", "kernel_modules", "full_access", "host_dbus", "hassio_api", "homeassistant_api", "services"))
 assert set(config["options"]) == set(config["schema"])
 Config.load(config["options"])
 Config.load(json.loads((ROOT / "examples/gamersff-options.json").read_text(encoding="utf-8")))

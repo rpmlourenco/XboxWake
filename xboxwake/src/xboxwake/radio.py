@@ -68,7 +68,7 @@ class Radio:
                 if (NET / self.name).exists():
                     raise RuntimeError("Monitor interface already exists without an ownership journal")
                 identity = (NET / self.interface / "address").read_text().strip()
-                from .mqtt import atomic_json
+                from .storage import atomic_json
                 atomic_json(self.journal, {"mac": identity, "was_up": self.was_up})
                 self.owns_journal = True
             self.changed = True

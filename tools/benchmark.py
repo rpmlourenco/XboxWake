@@ -8,7 +8,7 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "xboxwake/src"))
 from xboxwake.detection import Attempts, probe_source
 packet = b"\x00\x00\x08\x00" + b"\x00" * 4 + struct.pack("<HH", 0x40, 0) + b"\xff" * 6 + bytes.fromhex("7eed8aa31203") + b"\xff" * 6 + b"\x00\x00"
-attempts = Attempts(12, 90)
+attempts = Attempts(12)
 count = 500000
 start = time.process_time()
 accepted = sum(attempts.accept(probe_source(packet), index * 0.001) for index in range(count))

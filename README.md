@@ -1,65 +1,64 @@
 # XboxWake
 
+<img src="xboxwake/icon.png" alt="XboxWake" width="128" height="128">
+
 **Turn on your Xbox Wireless controller. Wake your gaming PC.**
 
-XboxWake listens passively through a dedicated Xbox USB receiver on Home Assistant OS. It recognizes your controller's connection attempts, checks whether your PC's Home Assistant buttons are available, and sends a Wake-on-LAN packet only when **every configured button is unavailable**.
+XboxWake listens passively through a dedicated Xbox USB receiver on Home Assistant OS. Every new recognized connection attempt sends Wake-on-LAN, **even if the PC is already on**. There are no PC-state checks or post-wake cooldown.
 
-No new pairing. No custom kernel driver. No external automation. No edits to Home Assistant configuration.
+No new pairing, MQTT broker, Home Assistant API access, external automation or edits to HA configuration.
 
-**0.1.0 is experimental.** Passive detection was validated on Raspberry Pi 5 / HAOS with `045e:02fe`, `mt76x2u`, channel 165 and 20 MHz. The packaged add-on still needs hardware acceptance testing. Radio MAC and channel stability across power cycles, and automatic controller reconnection after a long PC boot, remain to be verified.
+## Setup
 
-## Design
+Install from `https://github.com/rpmlourenco/XboxWake`. In the native Configuration tab, add a computer with its Ethernet MAC/broadcast/UDP port, then add a controller's confirmed Xbox Wireless MAC and associate it with the computer ID. Portuguese and English labels are included. Save and restart only XboxWake to apply changes.
 
-```text
-Controller → dedicated USB receiver → kernel capture filter → XboxWake
-                                                            ↓
-                                      read-only HA availability checks
-                                                            ↓
-                                      unavailable only → UDP Wake-on-LAN
-                                                            ↓
-                                      MQTT Discovery and diagnostics
-```
+The controller keeps its pairing with the receiver in the PC. A **second, dedicated receiver** listens on Home Assistant. The tested receiver is `045e:02fe` with native `mt76x2u`, channel 165 and 20 MHz. This does not claim support for all Xbox receivers or Bluetooth controllers.
 
-The controller keeps its existing pairing with the receiver in the PC. A second receiver is dedicated to passive listening on Home Assistant. This implementation supports the tested receiver VID:PID only; it does not claim support for every Xbox receiver, Bluetooth controller or console.
-
-## Configure
-
-The native Home Assistant add-on Configuration tab provides Portuguese and English labels, repeatable controller/PC lists, switches and validation. There is no separate website, login or always-running web server. MQTT broker credentials are obtained from the Supervisor and never copied into settings.
-
-See [setup and removal](xboxwake/DOCS.md). The [GamerSFF configuration](examples/gamersff-options.json) contains the MAC from the existing HA Wake-on-LAN device and the controller MAC observed in the proof of concept. It is an example to apply later; nothing is deployed by this repository.
+See [setup and removal](xboxwake/DOCS.md), the [GamerSFF example](examples/gamersff-options.json) and [validation](docs/VALIDATION-0.2.0.md).
 
 ## Resource use
 
-- libpcap compiles a kernel BPF filter: only Probe Requests from configured, enabled MAC addresses reach the application.
-- 256-byte snapshot, fixed channel, one capture worker and the MQTT network thread. No Scapy, packet subprocess, channel hopping, database or HTTP server.
-- A selectable file descriptor blocks between packets. Idle capture checks shutdown/hotplug at most once per second.
-- PC state is read only after a new recognized connection attempt. No periodic HA polling.
-- Packet retransmissions produce no MQTT messages, HTTP calls, disk writes or logs.
-- Discovery is published at startup/reconnect; state is published once per recognized attempt. MQTT queues are bounded; stale events are dropped when disconnected.
-- Private storage contains only installation identity, retained-topic manifest, radio recovery journal and the uninstall marker. No capture files or stored credentials.
+- Kernel BPF filter: only Probe Requests from configured active controller MACs reach the app.
+- 256-byte snapshot, fixed channel and one capture worker.
+- No MQTT client/thread, web server, HA HTTP requests, channel hopping, database or saved packet captures.
+- The capture descriptor blocks between packets; shutdown/hotplug is checked at most once per second while idle.
+- Radio retransmissions are grouped. A new attempt after the silence window sends again, without waiting 90 seconds.
+- Private storage contains options and, only while the receiver is modified, a small radio recovery journal.
 
-Actual idle CPU/RSS and real radio behavior must be measured on the target Raspberry Pi. Local synthetic benchmarks are recorded in [validation results](docs/VALIDATION-0.1.0.md) and are not a Raspberry Pi performance claim.
+## Logs
+
+Use the add-on **Log** tab. Entries contain local date, time and numeric UTC offset, using the timezone supplied by Supervisor, for example:
+
+```text
+2026-12-10T21:40:00+0100 INFO XboxWake 0.2.0 starting; timezone=Europe/Madrid; autonomous mode, no MQTT
+2026-12-10T21:40:01+0100 INFO Receiver ready on channel 165; 1 controller(s)
+2026-12-10T21:40:15+0100 INFO Comando Xbox → gamersff: wake_sent
+```
+
+These are format examples, not measured events. `wake_sent` confirms local UDP send, not that Windows started. Logs go to stdout/stderr and the Supervisor's bounded container log handling; no additional log files or log service are created.
 
 ## Isolation and uninstall
 
-The add-on does not mount `/config`, use Docker/DBus APIs, install drivers, alter NetworkManager profiles, create automations or call HA services. The only radio changes are a temporary monitor interface and the dedicated receiver's link state; normal shutdown restores both. A recovery journal allows the next start to repair an interrupted previous run.
+Stop XboxWake and confirm `Stopped; no receiver recovery pending`, then uninstall through Supervisor. The temporary `xboxwake0` interface is removed and the dedicated receiver's previous link state restored. HAOS removes private app storage. No MQTT entities, topics, scripts or automations are created by 0.2.0.
 
-Stop while MQTT and Home Assistant are running. XboxWake deletes its discovery configurations and retained telemetry. The optional **Prepare uninstall** action first prevents new wake actions and persists that pause across restarts. Confirm the cleanup log and absence of the XboxWake device before uninstalling. HAOS removes the add-on's private storage on uninstall.
+If interrupted, the private journal allows the next start to restore the receiver. An abrupt kill followed by immediate uninstall can still prevent radio restoration: restart and stop normally first. Historic logs and existing backups are not erased.
 
-An abrupt kill, power loss or unavailable broker/HA can prevent cleanup; this is not an unconditional uninstall hook. Historical HA Recorder data, logs and pre-existing backups are not erased. If absolute zero HA records is required, MQTT Discovery is not suitable: do not install this version until that trade-off is accepted. See the recovery procedure in [DOCS.md](xboxwake/DOCS.md).
+**Upgrade from 0.1.0:** stop the old version while HA and MQTT are online and confirm its MQTT cleanup before updating. See the [migration procedure](xboxwake/DOCS.md).
 
 ## Development
 
 ```sh
-python -m pip install paho-mqtt==2.1.0 PyYAML
+python -m pip install PyYAML
 python tools/validate.py
 PYTHONPATH=xboxwake/src python -m unittest discover -s xboxwake/tests -v
 
 docker build --target test -t xboxwake:test xboxwake
 docker run --rm --network none xboxwake:test
-docker build --target production -t xboxwake:0.1.0 xboxwake
+docker build --target production -t xboxwake:0.2.0 xboxwake
 ```
 
-Tests do not access production HA, change radio interfaces or send real Wake-on-LAN packets. CI builds amd64 and aarch64. The add-on is source-built by Supervisor; no container registry publishing or production deployment is needed for development.
+Tests do not access production HA or send real Wake-on-LAN packets. CI builds amd64 and aarch64. The add-on is source-built by Supervisor.
+
+**Experimental:** 0.1.0 successfully started GamerSFF from shutdown; sleep/wake was intermittent in the initial session. Full 0.2.0 radio acceptance, actual resource measurements and uninstall verification remain separate from local tests. See [validation](docs/VALIDATION-0.2.0.md).
 
 Independent community project; not affiliated with Microsoft.
