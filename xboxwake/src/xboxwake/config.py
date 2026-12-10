@@ -31,7 +31,7 @@ class Controller:
 class Config:
     receiver_mac: str
     channel: int
-    silence: int
+    minimum_interval: int
     controllers: tuple[Controller, ...]
     computers: dict[str, Computer]
     log_level: str
@@ -42,8 +42,8 @@ class Config:
         if receiver != "auto":
             receiver = mac(receiver)
         channel = data.get("channel", 165)
-        silence = data.get("silence_seconds", 12)
-        for value, low, high in ((channel, 1, 196), (silence, 8, 120)):
+        minimum_interval = data.get("minimum_wol_interval_seconds", 1)
+        for value, low, high in ((channel, 1, 196), (minimum_interval, 1, 5)):
             if type(value) is not int or not low <= value <= high:
                 raise ValueError("Channel or timing outside supported limits")
         if len(data.get("controllers", [])) > 64 or len(data.get("computers", [])) > 32:
@@ -75,4 +75,4 @@ class Config:
         level = data.get("log_level", "info")
         if level not in ("info", "warning", "error"):
             raise ValueError("Invalid log level")
-        return cls(receiver, channel, silence, tuple(controllers), computers, level)
+        return cls(receiver, channel, minimum_interval, tuple(controllers), computers, level)

@@ -16,11 +16,14 @@ def probe_source(packet):
 
 
 class Attempts:
-    def __init__(self, silence):
-        self.silence = silence
-        self.last_seen = {}
+    """Bound bursts without requiring the controller to stop transmitting."""
+    def __init__(self, minimum_interval):
+        self.minimum_interval = minimum_interval
+        self.last_accepted = {}
 
     def accept(self, address, now):
-        previous = self.last_seen.get(address)
-        self.last_seen[address] = now
-        return previous is None or now - previous >= self.silence
+        previous = self.last_accepted.get(address)
+        if previous is not None and now - previous < self.minimum_interval:
+            return False
+        self.last_accepted[address] = now
+        return True

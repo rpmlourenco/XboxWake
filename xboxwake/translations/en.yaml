@@ -11,9 +11,6 @@ configuration:
     name: Wireless channel
     description: Start with the channel confirmed during setup. Only one fixed channel
       is monitored; GamerSFF was validated on 165 at 20 MHz.
-  silence_seconds:
-    name: Separate connection attempts after
-    description: Seconds without a matching packet before a new attempt can be recognized.
   controllers:
     name: Your controllers
     description: Add one row per controller. The MAC is the Xbox Wireless radio address,
@@ -46,3 +43,7 @@ configuration:
     name: Log detail
     description: Info records each attempt with date, time and timezone. Read it in
       the add-on Log tab.
+  minimum_wol_interval_seconds:
+    name: Minimum interval between WOL packets
+    description: Defaults to 1 second. Controller requests can send WOL without waiting
+      for silence. Closely spaced packets are suppressed to bound traffic.

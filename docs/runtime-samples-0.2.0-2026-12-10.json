@@ -1,0 +1,58 @@
+[
+  {
+    "utc": "2026-12-10T20:51:15.8746075+00:00",
+    "cpu_percent": 0.01,
+    "cpu_usage": 715463000,
+    "memory_usage": 12263424,
+    "blk_read": 0,
+    "blk_write": 0
+  },
+  {
+    "utc": "2026-12-10T20:51:22.1527664+00:00",
+    "cpu_percent": 0.01,
+    "cpu_usage": 717165000,
+    "memory_usage": 12263424,
+    "blk_read": 0,
+    "blk_write": 0
+  },
+  {
+    "utc": "2026-12-10T20:51:28.4087497+00:00",
+    "cpu_percent": 0.01,
+    "cpu_usage": 718896000,
+    "memory_usage": 12263424,
+    "blk_read": 0,
+    "blk_write": 0
+  },
+  {
+    "utc": "2026-12-10T20:51:34.6729906+00:00",
+    "cpu_percent": 0.01,
+    "cpu_usage": 720842000,
+    "memory_usage": 12263424,
+    "blk_read": 0,
+    "blk_write": 0
+  },
+  {
+    "utc": "2026-12-10T20:51:40.9315147+00:00",
+    "cpu_percent": 0.01,
+    "cpu_usage": 722506000,
+    "memory_usage": 12263424,
+    "blk_read": 0,
+    "blk_write": 0
+  },
+  {
+    "utc": "2026-12-10T20:51:47.1853435+00:00",
+    "cpu_percent": 0.01,
+    "cpu_usage": 724193000,
+    "memory_usage": 12263424,
+    "blk_read": 0,
+    "blk_write": 0
+  },
+  {
+    "utc": "2026-12-10T20:51:53.4541452+00:00",
+    "cpu_percent": 0.01,
+    "cpu_usage": 725912000,
+    "memory_usage": 12263424,
+    "blk_read": 0,
+    "blk_write": 0
+  }
+]

@@ -2,7 +2,6 @@
   "enabled": true,
   "receiver_mac": "auto",
   "channel": 165,
-  "silence_seconds": 12,
   "controllers": [
     {
       "name": "Comando Xbox",
@@ -20,5 +19,6 @@
       "port": 9
     }
   ],
-  "log_level": "info"
+  "log_level": "info",
+  "minimum_wol_interval_seconds": 1
 }

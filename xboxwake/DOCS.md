@@ -26,7 +26,7 @@ Sem comandos ativos ou com **Ativar XboxWake** desativado, fica em pausa, sem ca
 
 Cada nova tentativa reconhecida envia um Magic Packet, mesmo com o PC ligado. Não consulta disponibilidade dos botões do agente nem espera 90 segundos após o envio anterior.
 
-A janela `silence_seconds` (12 s por defeito) agrupa retransmissões de uma mesma tentativa. Uma nova tentativa após silêncio é aceite dentro dos antigos 90 s. Vários comandos podem apontar para o mesmo PC. Todos são escutados no mesmo canal; canais diferentes exigem uma evolução futura ou outro recetor/instância.
+O primeiro pedido do comando envia WOL imediatamente. Os pedidos seguintes podem voltar a enviar após `minimum_wol_interval_seconds` (1 s por defeito). Os pedidos típicos separados por cerca de 3,4 s deixam de ser suprimidos. Os pacotes muito próximos são agrupados sem adiar o próximo envio elegível. Não precisa de 12 s de silêncio, não acrescenta timers nem envia após o comando deixar de transmitir. Vários comandos podem apontar para o mesmo PC. Todos são escutados no mesmo canal; canais diferentes exigem uma evolução futura ou outro recetor/instância.
 
 Não descobre automaticamente novos MACs, não altera emparelhamentos nem faz shutdown.
 
@@ -43,6 +43,10 @@ Exemplo de formato:
 `wake_sent` confirma o envio UDP local, não a receção pela placa de rede nem o arranque do Windows. `send_failed` indica falha de envio e `cancelled` um cancelamento durante paragem. Se faltarem deteções, verifica o estado do recetor e o canal. Retransmissões suprimidas não enchem os logs.
 
 Os logs são encaminhados para stdout/stderr e geridos pelo Supervisor. Não são criados ficheiros de log no HA nem serviços de logging adicionais. Em nível warning/error, as linhas informativas de tentativas ficam ocultas; usa **Info** para analisar o funcionamento.
+
+## Migrar de 0.2.0
+
+Ao atualizar, remove `silence_seconds` das opções guardadas. O novo campo é `minimum_wol_interval_seconds`, por defeito 1. O runtime ignora o campo antigo para não repor o bloqueio de 12 segundos. Guarda e reinicia apenas o add-on.
 
 ## Migrar de 0.1.0 (MQTT)
 

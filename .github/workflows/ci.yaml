@@ -17,9 +17,9 @@ jobs:
           PYTHONPATH: xboxwake/src
       - run: docker build --target test -t xboxwake:test xboxwake
       - run: docker run --rm --network none xboxwake:test
-      - run: docker build --target production -t xboxwake:0.2.0 xboxwake
+      - run: docker build --target production -t xboxwake:0.2.1 xboxwake
   arm64-build:
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v4
-      - run: docker build --target production -t xboxwake:0.2.0 xboxwake
+      - run: docker build --target production -t xboxwake:0.2.1 xboxwake

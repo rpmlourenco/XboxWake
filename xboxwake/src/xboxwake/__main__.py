@@ -45,7 +45,7 @@ def run():
     signal.signal(signal.SIGTERM, lambda *_: stop.set())
     signal.signal(signal.SIGINT, lambda *_: stop.set())
     controllers = {c.mac: c for c in config.controllers if c.enabled}
-    attempts = Attempts(config.silence)
+    attempts = Attempts(config.minimum_interval)
     wake = Wake()
     try:
         if not enabled or not controllers:
@@ -61,7 +61,7 @@ def run():
                 interface = find_receiver(config.receiver_mac)
                 with Radio(interface, config.channel, directory) as radio:
                     with Capture(radio.name, controllers) as capture:
-                        LOG.info("Receiver ready on channel %s; %s controller(s)", config.channel, len(controllers))
+                        LOG.info("Receiver ready on channel %s; %s controller(s); minimum WOL interval=%ss", config.channel, len(controllers), config.minimum_interval)
                         while not stop.is_set():
                             packet = capture.read()
                             if packet is None:

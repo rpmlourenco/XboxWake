@@ -1,5 +1,5 @@
 name: XboxWake
-version: "0.2.0"
+version: "0.2.1"
 slug: xboxwake
 description: "Wake your gaming PC when you turn on an Xbox Wireless controller."
 url: https://github.com/rpmlourenco/XboxWake
@@ -15,7 +15,7 @@ options:
   enabled: true
   receiver_mac: auto
   channel: 165
-  silence_seconds: 12
+  minimum_wol_interval_seconds: 1
   controllers: []
   computers: []
   log_level: info
@@ -23,7 +23,7 @@ schema:
   enabled: bool
   receiver_mac: str
   channel: int(1,196)
-  silence_seconds: int(8,120)
+  minimum_wol_interval_seconds: int(1,5)
   controllers:
     - name: str(1,80)
       mac: str

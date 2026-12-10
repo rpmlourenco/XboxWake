@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 — 2026-12-10
+
+- Replace the sliding 12-second silence gate with a minimum WOL send interval (default 1 second). Continuous discovery requests can now send again.
+- Suppressed duplicate bursts no longer postpone the next eligible send; quick controller restarts are not hidden by the old window.
+- No retry timer, state polling, MQTT or additional worker.
+
 ## 0.2.0 — 2026-12-10
 
 - Send Wake-on-LAN for every new recognized connection attempt, including when the PC is already on.

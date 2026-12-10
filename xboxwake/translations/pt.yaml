@@ -11,10 +11,6 @@ configuration:
     name: Canal do comando
     description: Usa o canal confirmado na configuração inicial. Escuta um canal fixo;
       a prova do GamerSFF validou o canal 165 a 20 MHz.
-  silence_seconds:
-    name: Separar tentativas após
-    description: Segundos sem pacotes do comando para reconhecer uma nova tentativa
-      de ligação.
   controllers:
     name: Os teus comandos
     description: Adiciona uma linha por comando. Usa o MAC Xbox Wireless, não o endereço
@@ -47,3 +43,7 @@ configuration:
     name: Detalhe do registo
     description: Info guarda cada tentativa com data, hora e fuso horário. Consulta
       os registos no separador Log do add-on.
+  minimum_wol_interval_seconds:
+    name: Intervalo mínimo entre pacotes WOL
+    description: Por defeito 1 segundo. Cada pedido do comando pode enviar WOL sem
+      esperar silêncio. Agrupa apenas os pacotes próximos para limitar o tráfego.

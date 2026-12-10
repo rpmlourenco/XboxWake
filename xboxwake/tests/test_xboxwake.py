@@ -24,6 +24,11 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(config.channel, 165)
         self.assertEqual(config.controllers[0].computer, "pc")
 
+    def test_legacy_silence_setting_cannot_restore_sliding_block(self):
+        data = options()
+        data["silence_seconds"] = 12
+        self.assertEqual(Config.load(data).minimum_interval, 1)
+
     def test_rejects_bad_addresses_duplicates_and_unknown_computer(self):
         for change in ("mac", "duplicate", "unknown_pc", "multicast"):
             with self.subTest(change=change):
@@ -49,19 +54,29 @@ class DetectionTests(unittest.TestCase):
             self.assertIsNone(probe_source(frame(frame_control=control)))
         self.assertIsNone(probe_source(b"\x01" + packet[1:]))
 
-    def test_retransmissions_and_long_running_search_do_not_retrigger(self):
-        attempts = Attempts(12)
-        self.assertTrue(attempts.accept("controller", 0))
-        for i in range(1, 100):
-            self.assertFalse(attempts.accept("controller", i * 3.4))
-        self.assertTrue(attempts.accept("controller", 400))
+    def test_observed_probe_spacing_retries_without_waiting_for_silence(self):
+        attempts = Attempts(1)
+        for now in (0, 3.4, 6.8, 10.2, 13.6):
+            self.assertTrue(attempts.accept("controller", now))
 
-    def test_new_attempt_after_silence_is_not_blocked_by_previous_wake(self):
-        attempts = Attempts(12)
-        self.assertTrue(attempts.accept("a", 0))
-        self.assertFalse(attempts.accept("a", 3.4))
-        self.assertTrue(attempts.accept("a", 16))
-        self.assertTrue(attempts.accept("b", 16))
+    def test_duplicate_burst_does_not_postpone_next_eligible_packet(self):
+        attempts = Attempts(1)
+        self.assertTrue(attempts.accept("controller", 0))
+        for now in (0.01, 0.1, 0.2, 0.4, 0.9):
+            self.assertFalse(attempts.accept("controller", now))
+        self.assertTrue(attempts.accept("controller", 1))
+
+    def test_quick_controller_restart_is_not_hidden_by_old_twelve_second_window(self):
+        attempts = Attempts(1)
+        for now in (0, 3.4, 5):
+            self.assertTrue(attempts.accept("a", now))
+        self.assertTrue(attempts.accept("b", 5))
+
+    def test_continuous_traffic_is_bounded_without_starvation(self):
+        attempts = Attempts(1)
+        # Integer millisecond ticks avoid an incidental floating-point boundary.
+        accepted = [tick for tick in range(5000) if attempts.accept("a", tick / 1000)]
+        self.assertEqual(accepted, [0, 1000, 2000, 3000, 4000])
 
 
 class WakeTests(unittest.TestCase):
@@ -83,9 +98,9 @@ class WakeTests(unittest.TestCase):
         self.assertEqual(self.wake.attempt(computer), "wake_sent")
         self.assertFalse(hasattr(computer, "entities"))
 
-    def test_silence_separated_attempts_wake_again_within_old_cooldown(self):
-        attempts = Attempts(12)
-        for now in (0, 15, 30):
+    def test_regular_controller_probes_wake_again_without_long_cooldown(self):
+        attempts = Attempts(1)
+        for now in (0, 3.4, 6.8):
             self.assertTrue(attempts.accept("controller", now))
             self.assertEqual(self.wake.attempt(self.computer), "wake_sent")
         self.assertEqual(self.send.call_count, 3)
